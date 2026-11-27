@@ -230,8 +230,8 @@ export function ApplianceEditor({
         item ? "PUT" : "POST",
       );
       onClose();
-      router.push(`/appliances/${result.id}`);
-      router.refresh();
+      if (item) router.refresh();
+      else window.location.assign(`/appliances/${result.id}`);
     } catch (e) {
       setError((e as Error).message);
     } finally {

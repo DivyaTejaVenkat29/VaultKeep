@@ -125,8 +125,7 @@ export function Dashboard({
                   We’ll keep the paperwork.
                 </h2>
                 <p>
-                  Receipts, warranties and those tiny serial numbers.{" "}
-                  <br />
+                  Receipts, warranties and those tiny serial numbers. <br />
                   One secure place. Ready when you need them.
                 </p>
                 <button onClick={() => setAdd(true)}>

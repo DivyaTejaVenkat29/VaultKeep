@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   ArrowLeft,
   Download,
@@ -25,6 +25,11 @@ import { daysRemaining, dateLabel, money } from "@/lib/warranty";
 import { ApplianceEditor, UploadSlot } from "./editor";
 import { Modal, CopyButton, Upgrade, api, Spinner } from "./ui";
 export function Detail({ item, plan }: { item: Appliance; plan: string }) {
+  const ready = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const router = useRouter(),
     [edit, setEdit] = useState(false),
     [service, setService] = useState(false),
@@ -92,7 +97,11 @@ export function Detail({ item, plan }: { item: Appliance; plan: string }) {
           <p>All the little details. Ready for life’s unexpected moments.</p>
         </div>
         <div className="action-row">
-          <button className="button secondary" onClick={() => setEdit(true)}>
+          <button
+            className="button secondary"
+            disabled={!ready}
+            onClick={() => setEdit(true)}
+          >
             <Edit3 size={16} /> Edit details
           </button>
           <button className="button primary" onClick={pdf} disabled={busy}>
@@ -544,8 +553,7 @@ export function Detail({ item, plan }: { item: Appliance; plan: string }) {
                 setBusy(true);
                 try {
                   await api(`/api/appliances/${item.id}`, undefined, "DELETE");
-                  router.push("/");
-                  router.refresh();
+                  window.location.assign("/");
                 } catch (e) {
                   setError((e as Error).message);
                   setConfirm(false);

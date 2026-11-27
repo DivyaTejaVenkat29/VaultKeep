@@ -1,0 +1,21 @@
+# Verification
+
+Verified locally on 27 November 2026, using Node.js 22 and Next.js 15.5.29.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Passed |
+| `npm run lint` | Passed |
+| `npm test` | 17 tests passed across 4 files |
+| `npm run test:e2e` | 6 tests passed across desktop Edge and mobile Chromium emulation |
+| `npm run build` | Passed; all application routes compiled |
+| `npm audit --omit=dev --audit-level=moderate` | Zero reported vulnerabilities |
+| Production HTTP smoke test | Passed with `DEMO_MODE=false` and an isolated SQLite database |
+| Dashboard and capture screenshots | Inspected on desktop and mobile; no horizontal page overflow |
+| Claim packet | All pages rendered with Poppler and visually inspected |
+
+Browser checks exercise demo authentication, search, service logging, plan toggling, PDF download, camera/file capture UI, a real image upload, offline extraction, verification, appliance creation, editing and deletion. Unit/integration tests also exercise month-end/leap-year math, expiry boundaries, transactional plan enforcement, private-file access, invalid upload rejection, inbound authentication/deduplication and reminder idempotency.
+
+The production smoke test exercises credentials registration and login, authenticated CRUD, unauthorized access rejection, the PDF plan gate, disabled demo access and cron authentication. Run `scripts/production-smoke.mjs` only against an isolated test database; it creates a test account. Set `SMOKE_BASE_URL` to the running production test server's URL.
+
+Live OpenAI extraction, live SMTP delivery, third-party mail/WhatsApp adapters, remote scheduler configuration and Docker execution were not exercised because no live credentials or deployment environment were supplied. They require the environment configuration described in the README. No public application deployment or live payment integration is claimed.

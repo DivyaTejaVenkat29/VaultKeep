@@ -1,0 +1,52 @@
+{
+  "LG": {
+    "url": "https://www.lg.com/in/support/contact-us/",
+    "phone": "08069379999",
+    "email": "serviceindia@lge.com"
+  },
+  "Samsung": {
+    "url": "https://www.samsung.com/in/support/contact/",
+    "phone": "180057267864",
+    "email": ""
+  },
+  "Daikin": {
+    "url": "https://daikinindia.com/contact-us/customer-support-information",
+    "phone": "01140319300",
+    "email": "customerservice@daikinindia.com"
+  },
+  "Voltas": {
+    "url": "https://www.voltas.com/pages/contact-us",
+    "phone": "9650694555",
+    "email": "vcare@voltas.com"
+  },
+  "Bosch": {
+    "url": "https://www.bosch-home.in/service/contact-us",
+    "phone": "18002661880",
+    "email": "Service.in@bosch-home.com"
+  },
+  "Whirlpool": {
+    "url": "https://india.whirlpool.in/customer-care-service",
+    "phone": "08065188888",
+    "email": "helpdeskindia@whirlpool.in"
+  },
+  "Kent": {
+    "url": "https://www.kent.co.in/pages/kentservice",
+    "phone": "9278912345",
+    "email": "service@kent.co.in"
+  },
+  "Aquaguard": {
+    "url": "https://www.eurekaforbes.com/",
+    "phone": "",
+    "email": ""
+  },
+  "Sony": {
+    "url": "https://www.sony.co.in/electronics/support",
+    "phone": "18001037799",
+    "email": "sonyindia.care@ap.sony.com"
+  },
+  "Apple": {
+    "url": "https://support.apple.com/en-in",
+    "phone": "",
+    "email": ""
+  }
+}

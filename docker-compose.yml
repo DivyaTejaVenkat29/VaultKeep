@@ -1,0 +1,21 @@
+services:
+  vaultkeep:
+    build: .
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3001}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Set a strong NEXTAUTH_SECRET}
+      DATABASE_PATH: /app/data/vaultkeep.db
+      UPLOAD_DIR: /app/data/uploads
+      DEMO_MODE: ${DEMO_MODE:-false}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SMTP_URL: ${SMTP_URL:-}
+      CRON_SECRET: ${CRON_SECRET:-}
+      INGEST_SECRET: ${INGEST_SECRET:-}
+    volumes:
+      - vaultkeep-data:/app/data
+    restart: unless-stopped
+volumes:
+  vaultkeep-data:

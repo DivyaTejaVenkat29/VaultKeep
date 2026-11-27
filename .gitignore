@@ -1,9 +1,14 @@
 node_modules/
 .next/
+.next-e2e/
 .env*
 !.env.example
-data/
+/data/
 test-results/
 playwright-report/
 *.tsbuildinfo
 coverage/
+
+*.db
+*.db-wal
+*.db-shm

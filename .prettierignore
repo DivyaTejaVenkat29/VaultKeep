@@ -1,7 +1,7 @@
 node_modules
 .next
 .next-e2e
-data
+/data
 public/samples
 drizzle/meta
 package-lock.json
