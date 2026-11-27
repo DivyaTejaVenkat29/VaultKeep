@@ -173,6 +173,8 @@ export function ApplianceEditor({
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
     [warnings, setWarnings] = useState<string[]>([]),
+    [readText, setReadText] = useState(""),
+    [extractionMode, setExtractionMode] = useState(""),
     [verified, setVerified] = useState(false);
   function field<K extends keyof Draft>(key: K, value: Draft[K]) {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -187,6 +189,8 @@ export function ApplianceEditor({
           Boolean,
         ),
       });
+      setReadText(result.rawText || "");
+      setExtractionMode(result.mode);
       setDraft((prev) => ({
         ...prev,
         brand: result.brand || prev.brand,
@@ -295,7 +299,7 @@ export function ApplianceEditor({
           />
         </div>
         <div className="extract-row">
-          <span>Let AI read the small print, then check the details.</span>
+          <span>Read the bill, then check the details.</span>
           <button
             type="button"
             className="button secondary"
@@ -313,7 +317,9 @@ export function ApplianceEditor({
             <strong>
               {draft.extractionConfidence === 0
                 ? "Manual review needed"
-                : "Review & verify"}{" "}
+                : extractionMode === "local-ocr"
+                  ? "Read locally · Review & verify"
+                  : "Review & verify"}{" "}
               · {Math.round((draft.extractionConfidence || 0) * 100)}%
               confidence
             </strong>
@@ -321,6 +327,26 @@ export function ApplianceEditor({
               <p key={i}>{w}</p>
             ))}
           </div>
+        )}
+        {readText && (
+          <details className="support-edit">
+            <summary>Text read from bill</summary>
+            <p className="small muted">
+              Review the recognized text against your original bill.
+              Unrecognized fields can be entered below.
+            </p>
+            <pre
+              style={{
+                whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
+                fontSize: 12,
+                maxHeight: 260,
+                overflow: "auto",
+              }}
+            >
+              {readText}
+            </pre>
+          </details>
         )}
         <div className="step-heading">
           <span>2</span>

@@ -1,3 +1,4 @@
+import { createCanvas } from "@napi-rs/canvas";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) =>
@@ -121,9 +122,7 @@ test("capture, offline verification, save, edit and remove an appliance", async 
     .getByLabel("Appliance name", { exact: true })
     .fill("Browser test kettle");
   await dialog.getByLabel("Brand", { exact: true }).fill("Bosch");
-  await dialog
-    .getByLabel("Serial number — check each digit")
-    .fill("QA-KETTLE-001");
+  await dialog.getByLabel(/Serial number/).fill("QA-KETTLE-001");
   await dialog.getByLabel("Purchase price", { exact: true }).fill("2499");
   await dialog.getByRole("checkbox").check();
   await dialog.getByRole("button", { name: "Save to my vault" }).click();
@@ -154,4 +153,50 @@ test("capture, offline verification, save, edit and remove an appliance", async 
   await expect(
     page.getByRole("heading", { name: "Browser test kettle", exact: true }),
   ).toHaveCount(0);
+});
+
+test("uploaded bill populates purchase fields through local OCR", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Explore the demo vault" }).click();
+  await expect(page.locator("[data-ready=true]")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Add appliance", exact: true })
+    .click();
+  const canvas = createCanvas(1500, 650),
+    ctx = canvas.getContext("2d");
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, 1500, 650);
+  ctx.fillStyle = "black";
+  ctx.font = "36px Arial";
+  [
+    "TAX INVOICE",
+    "Brand: LG",
+    "Model Number: FHM1408BDL",
+    "Serial Number: LG123456",
+    "Invoice Date: 20/11/2026",
+    "Grand Total: INR 36,990.00",
+    "Sold By: Croma",
+  ].forEach((line, i) => ctx.fillText(line, 70, 75 + i * 70));
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "test-invoice.png",
+      mimeType: "image/png",
+      buffer: canvas.toBuffer("image/png"),
+    });
+  await expect(
+    dialog.getByRole("button", { name: "Extract details" }),
+  ).toBeEnabled();
+  await dialog.getByRole("button", { name: "Extract details" }).click();
+  await expect(dialog.getByLabel("Brand", { exact: true })).toHaveValue("LG");
+  await expect(
+    dialog.getByLabel("Purchase price", { exact: true }),
+  ).toHaveValue("36990");
+  await expect(dialog.getByLabel(/Serial number/)).toHaveValue("LG123456");
+  await dialog.getByText("Text read from bill", { exact: true }).click();
+  await expect(dialog.locator("pre")).toContainText("LG123456");
 });

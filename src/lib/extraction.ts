@@ -2,6 +2,8 @@ import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { categories, date } from "./validation";
+import { readLocalDocuments } from "./local-ocr";
+import { parseBillText } from "./bill-parser";
 export const extractionSchema = z.object({
   brand: z.string(),
   category: z.enum(categories),
@@ -56,8 +58,41 @@ export async function extract(
   files: { data: Buffer; mime: string }[],
   text = "",
 ) {
-  if (!process.env.OPENAI_API_KEY)
-    return { mode: "offline", ...fallbackExtract(text) };
+  if (!process.env.OPENAI_API_KEY) {
+    if (!files.length) return { mode: "offline", ...fallbackExtract(text) };
+    const local = await readLocalDocuments(files);
+    const rawText = [local.text, text].filter(Boolean).join("\n");
+    const parsed = parseBillText(rawText);
+    const populated = [
+      parsed.brand,
+      parsed.modelNumber,
+      parsed.serialNumber,
+      parsed.purchaseDate,
+      parsed.purchasePrice,
+      parsed.retailerName,
+    ].filter((value) => value !== null && value !== "").length;
+    return {
+      mode: "local-ocr",
+      rawText,
+      ...extractionSchema.parse({
+        ...parsed,
+        coverages: [],
+        confidence:
+          rawText.trim() && populated > 0 ? Math.min(0.8, local.confidence) : 0,
+        warnings: [
+          rawText.trim()
+            ? "Read locally using OCR. Check the original bill: serial digits, dates and totals may need correction. Numeric dates are interpreted as day/month/year; warranty terms must be entered manually."
+            : "No readable text was found. Try a sharp, well-lit photo with the whole bill visible, or enter the details manually.",
+          ...(populated === 0 && rawText.trim()
+            ? [
+                "Text was recovered, but no purchase fields could be identified reliably. Crop out the background and upload a closer, sharper photo, or use the recovered text below to enter details.",
+              ]
+            : []),
+          ...local.warnings,
+        ],
+      }),
+    };
+  }
   const client = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
     timeout: 60000,

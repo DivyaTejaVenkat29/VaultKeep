@@ -1,6 +1,6 @@
 # VaultKeep development
 
-This is an independent Next.js 15.5 application, nested inside another workspace. Run commands from this directory. Do not edit the parent application's files or use its dependencies/configuration.
+This is an independent Next.js 15.5 application in D:\VaultKeep. Run commands from this directory. Do not edit the parent application's files or use its dependencies/configuration.
 
 - SQLite and Drizzle are the default database stack. Keep migrations committed; never commit `data/`, `.env.local` or uploaded documents.
 - Read installed framework guides in `node_modules/next/dist/docs/` when available. Next 15.5 does not ship that directory; consult the installed package types and version-appropriate official Next.js documentation instead of assuming the parent project's newer APIs apply.

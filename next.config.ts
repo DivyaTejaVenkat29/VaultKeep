@@ -2,7 +2,13 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   distDir: process.env.NEXT_DIST_DIR || ".next",
-  serverExternalPackages: ["better-sqlite3"],
+  serverExternalPackages: [
+    "better-sqlite3",
+    "tesseract.js",
+    "@tesseract.js-data/eng",
+    "pdfjs-dist",
+    "@napi-rs/canvas",
+  ],
   poweredByHeader: false,
   async headers() {
     return [

@@ -24,7 +24,7 @@ Your final SQLite/Drizzle instruction supersedes the earlier PostgreSQL/Prisma r
 - Six seeded appliances: Daikin AC, LG washing machine, Kent purifier, Sony TV, Bosch dishwasher and Apple laptop. Relative seed dates place the AC expiry 18 days ahead. Generated illustration, sample invoice and sample serial-label assets are explicitly marked as demo documents.
 - Dashboard value grouped by currency, component coverage totals, room/status filters, name/brand/model/serial search, list/grid views and clipboard controls.
 - Three capture slots with file selection, drag/drop and mobile camera capture. Images are normalized, size-limited and stripped of EXIF metadata. Uploaded documents are served through authenticated household checks.
-- OpenAI structured image/PDF extraction, a deterministic offline parser, confidence and uncertainty messages, and a mandatory verification checkbox. Offline mode never claims to read image pixels. It parses explicitly labeled inbound text and leaves unknown values empty.
+- OpenAI structured image/PDF extraction, local English OCR, confidence and uncertainty messages, and a mandatory verification checkbox. Without an API key, bundled Tesseract reads photos; PDFs use their text layer or scanned-page OCR (first four pages). Recovered text is available for review. Faded or blurry receipts may need a closer photo or manual correction; unknown fields stay empty and warranty terms are never inferred locally. No OCR language download or cloud service is required.
 - Appliance creation, editing, deletion, layered warranties, month-end-safe date arithmetic, support contacts, document zoom and copy-ready claim details.
 - Repair, installation, routine service and AMC history with receipt upload, costs and next-service dates.
 - Pro PDF claim packets containing metadata, coverage, service history, original invoice pages and serial-label images. PDF invoices retain their pages in the packet.
@@ -78,7 +78,7 @@ Local startup creates `.env.local` if needed. Use `.env.example` as a reference;
 | `NEXTAUTH_URL`             | Canonical application URL; local `http://localhost:3001`                     |
 | `NEXTAUTH_SECRET`          | Required in production; generate at least 32 random bytes                    |
 | `DEMO_MODE`                | Default on in development, off in production; `true` explicitly enables demo |
-| `OPENAI_API_KEY`           | Optional; absent means honest deterministic/manual fallback                  |
+| `OPENAI_API_KEY`           | Optional; absent uses local English OCR and conservative field parsing       |
 | `OPENAI_MODEL`             | Defaults to `gpt-4o-mini`; must support images, PDF inputs and JSON schema   |
 | `SMTP_URL`                 | Nodemailer connection URI; required for real email delivery                  |
 | `EMAIL_FROM`               | Verified sender address                                                      |
