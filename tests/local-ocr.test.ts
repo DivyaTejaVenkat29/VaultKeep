@@ -30,7 +30,6 @@ describe("Local bill reading", () => {
   });
   it("reads an image bill locally with no API key", async () => {
     vi.stubEnv("OPENAI_API_KEY", "");
-    vi.stubEnv("GEMINI_API_KEY", "");
     const canvas = createCanvas(1500, 650),
       ctx = canvas.getContext("2d");
     ctx.fillStyle = "white";
@@ -49,7 +48,6 @@ describe("Local bill reading", () => {
   }, 60000);
   it("reads an invoice PDF text layer without an external service", async () => {
     vi.stubEnv("OPENAI_API_KEY", "");
-    vi.stubEnv("GEMINI_API_KEY", "");
     const doc = await PDFDocument.create(),
       font = await doc.embedFont(StandardFonts.Helvetica),
       page = doc.addPage();
@@ -67,7 +65,6 @@ describe("Local bill reading", () => {
 
 it("reads a scanned PDF page with no text layer", async () => {
   vi.stubEnv("OPENAI_API_KEY", "");
-  vi.stubEnv("GEMINI_API_KEY", "");
   const canvas = createCanvas(1500, 650),
     ctx = canvas.getContext("2d");
   ctx.fillStyle = "white";

@@ -8,7 +8,6 @@ import { applianceInput, date } from "../src/lib/validation";
 describe("Extraction review boundary", () => {
   it("does not invent data when no OCR service is configured", async () => {
     vi.stubEnv("OPENAI_API_KEY", "");
-    vi.stubEnv("GEMINI_API_KEY", "");
     const result = await extract([]);
     expect(result.mode).toBe("offline");
     expect(result.serialNumber).toBe("");

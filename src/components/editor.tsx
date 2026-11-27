@@ -318,8 +318,8 @@ export function ApplianceEditor({
                 ? "Manual review needed"
                 : extractionMode === "local-ocr"
                   ? "Read locally · Review & verify"
-                  : extractionMode === "gemini"
-                    ? "Read with Gemini - Review & verify"
+                  : extractionMode === "vision"
+                    ? "Read with OpenAI - Review & verify"
                     : "Review & verify"}{" "}
               · {Math.round((draft.extractionConfidence || 0) * 100)}%
               confidence

@@ -18,7 +18,7 @@ Browser checks exercise demo authentication, search, service logging, plan toggl
 
 The production smoke test exercises credentials registration and login, authenticated CRUD, unauthorized access rejection, the PDF plan gate, disabled demo access and cron authentication. Run `scripts/production-smoke.mjs` only against an isolated test database; it creates a test account. Set `SMOKE_BASE_URL` to the running production test server's URL.
 
-Live OpenAI extraction, live SMTP delivery, third-party mail/WhatsApp adapters, remote scheduler configuration and Docker execution were not exercised because no live credentials or deployment environment were supplied. They require the environment configuration described in the README. No public application deployment or live payment integration is claimed.
+Live SMTP delivery, third-party mail/WhatsApp adapters, remote scheduler configuration and Docker execution were not exercised because no live credentials or deployment environment were supplied. They require the environment configuration described in the README. No public application deployment or live payment integration is claimed.
 
 ## Local OCR follow-up
 
@@ -28,14 +28,6 @@ Validation: 21 unit/integration tests passed; the six existing desktop/mobile br
 
 The production build also passed after the OCR integration, with no module-loading warnings.
 
-## Gemini extraction follow-up
-
-Gemini image/PDF extraction is available through server-only `GEMINI_API_KEY` configuration, with Gemini taking priority over OpenAI and local OCR. Tests cover multimodal payloads, schema validation, quota/authentication/model errors, incomplete output, network failures and inline payload limits. TypeScript and lint passed, all 31 unit/integration tests passed, and all eight desktop/mobile browser tests passed.
-
-A live Gemini request using the user's locally configured key successfully extracted the brand, appliance category, model, retailer, purchase date and price from the previously unreadable bill. The prompt requires an explicit serial label or manufacturer sticker; the follow-up response correctly left the unlabeled invoice item code out of the serial-number field. Results still require user verification. API keys and extracted bill data remain ignored by Git.
-
-The final Gemini production build passed, including the serial-label evidence rule.
-
 ## Appliance-name autofill follow-up
 
 Extraction now suggests a name from the recognized brand, category and model and fills missing support contacts from the built-in directory. Custom names and support overrides are preserved, and unknown extraction categories do not replace a known category. Suggested names respect the 120-character field limit.
@@ -43,3 +35,11 @@ Extraction now suggests a name from the recognized brand, category and model and
 Validation: all 34 unit/integration cases passed across the full run and focused rerun; all eight desktop/mobile browser workflows passed, including name autofill and preservation after repeated extraction. TypeScript and lint passed.
 
 The production build passed with the autofill change.
+
+## OpenAI-only cloud extraction
+
+The application now supports OpenAI cloud extraction and local OCR. The previous cloud adapter, its configuration keys, review labels and adapter-specific tests were removed. Local environment files were checked without logging secret values. A live OpenAI request successfully read the LG bill's brand, purchase price and purchase date.
+
+TypeScript, lint and all 24 remaining unit/integration tests passed.
+
+All eight desktop/mobile browser tests and the production build also passed.
