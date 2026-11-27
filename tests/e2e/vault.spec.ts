@@ -197,6 +197,19 @@ test("uploaded bill populates purchase fields through local OCR", async ({
     dialog.getByLabel("Purchase price", { exact: true }),
   ).toHaveValue("36990");
   await expect(dialog.getByLabel(/Serial number/)).toHaveValue("LG123456");
+  await expect(
+    dialog.getByLabel("Appliance name", { exact: true }),
+  ).toHaveValue("LG Appliance - FHM1408BDL");
+  await dialog
+    .getByLabel("Appliance name", { exact: true })
+    .fill("My laundry appliance");
+  await dialog.getByRole("button", { name: "Extract details" }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Extract details" }),
+  ).toBeEnabled();
+  await expect(
+    dialog.getByLabel("Appliance name", { exact: true }),
+  ).toHaveValue("My laundry appliance");
   await dialog.getByText("Text read from bill", { exact: true }).click();
   await expect(dialog.locator("pre")).toContainText("LG123456");
 });

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Modal, api, Spinner } from "./ui";
 import type { Appliance } from "@/lib/vault";
+import { extractionFormDetails } from "@/lib/extraction-form";
 import { categories } from "@/lib/validation";
 type Draft = {
   name: string;
@@ -193,9 +194,7 @@ export function ApplianceEditor({
       setExtractionMode(result.mode);
       setDraft((prev) => ({
         ...prev,
-        brand: result.brand || prev.brand,
-        category: result.category,
-        modelNumber: result.modelNumber || prev.modelNumber,
+        ...extractionFormDetails(prev, result),
         serialNumber: result.serialNumber || prev.serialNumber,
         purchaseDate: result.purchaseDate || prev.purchaseDate,
         purchasePrice: result.purchasePrice ?? prev.purchasePrice,

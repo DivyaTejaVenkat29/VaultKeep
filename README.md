@@ -165,3 +165,5 @@ Set `GEMINI_API_KEY` in `D:\VaultKeep\.env` (or `.env.local`) and restart `npm r
 Provider selection: Gemini when its key is set, otherwise OpenAI when its key is set, otherwise local OCR. Pressing **Extract details** sends the selected bill/sticker documents to the configured cloud provider. Gemini results are schema-validated and still require review before saving. The review banner identifies Gemini. Provider failures surface actionable errors instead of silently switching providers. Inline Gemini requests are limited to 19 MB including base64 overhead; extract large attachments separately.
 
 References: [Gemini model capabilities](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite), [API reference](https://aistudio.google.com/api-reference/generate-content).
+
+Extraction also suggests an appliance name from the recognized brand, category and model, and fills available support contacts from the built-in brand directory. Existing names and support overrides are preserved. Unknown room locations, serial digits and warranty terms still require manual verification.
