@@ -24,7 +24,7 @@ Your final SQLite/Drizzle instruction supersedes the earlier PostgreSQL/Prisma r
 - Six seeded appliances: Daikin AC, LG washing machine, Kent purifier, Sony TV, Bosch dishwasher and Apple laptop. Relative seed dates place the AC expiry 18 days ahead. Generated illustration, sample invoice and sample serial-label assets are explicitly marked as demo documents.
 - Dashboard value grouped by currency, component coverage totals, room/status filters, name/brand/model/serial search, list/grid views and clipboard controls.
 - Three capture slots with file selection, drag/drop and mobile camera capture. Images are normalized, size-limited and stripped of EXIF metadata. Uploaded documents are served through authenticated household checks.
-- OpenAI structured image/PDF extraction, local English OCR, confidence and uncertainty messages, and a mandatory verification checkbox. Without an API key, bundled Tesseract reads photos; PDFs use their text layer or scanned-page OCR (first four pages). Recovered text is available for review. Faded or blurry receipts may need a closer photo or manual correction; unknown fields stay empty and warranty terms are never inferred locally. No OCR language download or cloud service is required.
+- Gemini or OpenAI structured image/PDF extraction, local English OCR, confidence and uncertainty messages, and a mandatory verification checkbox. Without either provider key, bundled Tesseract reads photos; PDFs use their text layer or scanned-page OCR (first four pages). Recovered text is available for review. Faded or blurry receipts may need a closer photo or manual correction; unknown fields stay empty and warranty terms are never inferred locally. No OCR language download or cloud service is required.
 - Appliance creation, editing, deletion, layered warranties, month-end-safe date arithmetic, support contacts, document zoom and copy-ready claim details.
 - Repair, installation, routine service and AMC history with receipt upload, costs and next-service dates.
 - Pro PDF claim packets containing metadata, coverage, service history, original invoice pages and serial-label images. PDF invoices retain their pages in the packet.
@@ -157,3 +157,11 @@ Unit/integration tests cover leap years, month-end clamping, expiry boundaries, 
 Real OpenAI calls, live SMTP, external provider signatures, deployed cron infrastructure and Docker execution need the corresponding credentials/services. Warranty estimates are not legal proof of coverage. Always verify terms with the manufacturer. PDF metadata uses the standard PDF Helvetica character set; original document images/pages preserve their original text. Support contacts are sourced from official India channels where confirmed and remain editable.
 
 Repository: https://github.com/DivyaTejaVenkat29/VaultKeep
+
+### Gemini bill extraction
+
+Set `GEMINI_API_KEY` in `D:\VaultKeep\.env` (or `.env.local`) and restart `npm run dev`. Optional `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`; choose another image/PDF-capable model enabled for your Google AI Studio project if needed. `.env.local` takes precedence over `.env`. Never use a `NEXT_PUBLIC_` variable for API keys.
+
+Provider selection: Gemini when its key is set, otherwise OpenAI when its key is set, otherwise local OCR. Pressing **Extract details** sends the selected bill/sticker documents to the configured cloud provider. Gemini results are schema-validated and still require review before saving. The review banner identifies Gemini. Provider failures surface actionable errors instead of silently switching providers. Inline Gemini requests are limited to 19 MB including base64 overhead; extract large attachments separately.
+
+References: [Gemini model capabilities](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite), [API reference](https://aistudio.google.com/api-reference/generate-content).

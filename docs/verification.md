@@ -27,3 +27,11 @@ Bill uploads now use bundled English Tesseract OCR when no OpenAI key is configu
 Validation: 21 unit/integration tests passed; the six existing desktop/mobile browser workflows passed, and both new upload-to-form OCR tests passed after correcting a test selector. TypeScript, lint and the production dependency audit passed (zero reported vulnerabilities). A faded real receipt was also checked: it yielded partial text but no reliable purchase fields, so a clearer photo or manual entry remains necessary for that document.
 
 The production build also passed after the OCR integration, with no module-loading warnings.
+
+## Gemini extraction follow-up
+
+Gemini image/PDF extraction is available through server-only `GEMINI_API_KEY` configuration, with Gemini taking priority over OpenAI and local OCR. Tests cover multimodal payloads, schema validation, quota/authentication/model errors, incomplete output, network failures and inline payload limits. TypeScript and lint passed, all 31 unit/integration tests passed, and all eight desktop/mobile browser tests passed.
+
+A live Gemini request using the user's locally configured key successfully extracted the brand, appliance category, model, retailer, purchase date and price from the previously unreadable bill. The prompt requires an explicit serial label or manufacturer sticker; the follow-up response correctly left the unlabeled invoice item code out of the serial-number field. Results still require user verification. API keys and extracted bill data remain ignored by Git.
+
+The final Gemini production build passed, including the serial-label evidence rule.

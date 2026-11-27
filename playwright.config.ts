@@ -17,6 +17,7 @@ export default defineConfig({
       NEXTAUTH_URL: "http://localhost:3101",
       DEMO_MODE: "true",
       OPENAI_API_KEY: "",
+      GEMINI_API_KEY: "",
       NEXT_DIST_DIR: ".next-e2e",
       INGEST_SECRET: "test-ingest-only",
       CRON_SECRET: "test-cron-only",
