@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { eq } from "drizzle-orm";
 import { db } from "../src/db";
-import { users, households, notifications } from "../src/db/schema";
+import { users, households, notifications, appliances } from "../src/db/schema";
 import { seed } from "../src/db/seed";
 import { storeFile } from "../src/lib/storage";
 import { collectReminders } from "../src/lib/reminders";
@@ -90,6 +90,13 @@ describe("Private documents and inbound review pipeline", () => {
     expect(result.status).toBe(201);
     const created = await result.json();
     expect(created.status).toBe("PENDING_REVIEW");
+    const savedItem = db
+      .select()
+      .from(appliances)
+      .where(eq(appliances.id, created.id))
+      .get()!;
+    expect(savedItem.purchaseDate).toBe("");
+    expect(savedItem.purchaseDateVerified).toBe(false);
     const repeated = await ingest(request());
     expect(repeated.status).toBe(200);
     expect(await repeated.json()).toMatchObject({

@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { appliances, coverages, serviceLogs, uploads } from "@/db/schema";
 import { ApplianceInput } from "./validation";
-import { addMonths, canAddAppliance, warrantyStatus } from "./warranty";
+import { coverageDates, canAddAppliance, coverageStatus } from "./warranty";
 import { brandSupport } from "./brands";
 import { HttpError } from "./security";
 export function getAppliance(id: string, householdId: string) {
@@ -20,7 +20,13 @@ export function getAppliance(id: string, householdId: string) {
       .from(coverages)
       .where(eq(coverages.applianceId, id))
       .all()
-      .map((c) => ({ ...c, status: warrantyStatus(c.endDate) })),
+      .map((c) => ({
+        ...c,
+        status:
+          c.isEstimate || !item.purchaseDateVerified
+            ? ("UNKNOWN" as const)
+            : coverageStatus(c.startDate, c.endDate),
+      })),
     services: db
       .select()
       .from(serviceLogs)
@@ -111,17 +117,22 @@ export function saveAppliance(
         })
         .run();
     for (const c of coverageData) {
-      const startDate = c.startDate || data.purchaseDate,
-        endDate = addMonths(startDate, c.durationMonths);
+      const { startDate, endDate } = coverageDates(data.purchaseDate, c);
       tx.insert(coverages)
         .values({
           id: randomUUID(),
           applianceId: itemId,
           componentName: c.componentName,
           durationMonths: c.durationMonths,
+          isEstimate: c.isEstimate,
+          startBasis: c.startBasis,
+          standardMonths: c.standardMonths,
           startDate,
           endDate,
-          status: warrantyStatus(endDate),
+          status:
+            c.isEstimate || !data.purchaseDateVerified
+              ? "UNKNOWN"
+              : coverageStatus(startDate, endDate),
         })
         .run();
     }

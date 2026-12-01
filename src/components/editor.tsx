@@ -14,6 +14,8 @@ import {
 import { Modal, api, Spinner } from "./ui";
 import type { Appliance } from "@/lib/vault";
 import { extractionFormDetails } from "@/lib/extraction-form";
+import { coverageDates } from "@/lib/warranty";
+import { EvidenceView } from "./evidence";
 import { categories } from "@/lib/validation";
 type Draft = {
   name: string;
@@ -23,6 +25,7 @@ type Draft = {
   serialNumber: string;
   roomLocation: string;
   purchaseDate: string;
+  purchaseDateVerified: boolean;
   purchasePrice: number | string;
   currency: string;
   retailerName: string;
@@ -39,6 +42,9 @@ type Draft = {
     componentName: string;
     durationMonths: number;
     startDate?: string;
+    startBasis?: "PURCHASE" | "AFTER_STANDARD" | "CUSTOM" | "UNKNOWN";
+    standardMonths?: number;
+    isEstimate?: boolean;
   }[];
 };
 export function UploadSlot({
@@ -149,6 +155,9 @@ export function ApplianceEditor({
           componentName: c.componentName,
           durationMonths: c.durationMonths,
           startDate: c.startDate,
+          startBasis: c.startBasis,
+          standardMonths: c.standardMonths,
+          isEstimate: c.isEstimate,
         })),
       }
     : {
@@ -157,8 +166,9 @@ export function ApplianceEditor({
         brand: "",
         modelNumber: "",
         serialNumber: "",
-        roomLocation: "Living Room",
-        purchaseDate: new Date().toISOString().slice(0, 10),
+        roomLocation: "Unassigned",
+        purchaseDate: "",
+        purchaseDateVerified: false,
         purchasePrice: "",
         currency: "INR",
         retailerName: "",
@@ -167,7 +177,13 @@ export function ApplianceEditor({
         brandSupportUrl: "",
         notes: "",
         coverages: [
-          { componentName: "Comprehensive Unit", durationMonths: 12 },
+          {
+            componentName: "Comprehensive Unit",
+            durationMonths: 12,
+            isEstimate: true,
+            startBasis: "PURCHASE",
+            standardMonths: 0,
+          },
         ],
       };
   const [draft, setDraft] = useState<Draft>(initial),
@@ -178,7 +194,16 @@ export function ApplianceEditor({
     [extractionMode, setExtractionMode] = useState(""),
     [verified, setVerified] = useState(false);
   function field<K extends keyof Draft>(key: K, value: Draft[K]) {
-    setDraft((prev) => ({ ...prev, [key]: value }));
+    setDraft((prev) => ({
+      ...prev,
+      [key]: value,
+      ...(key === "purchaseDate" || (key === "purchaseDateVerified" && !value)
+        ? {
+            purchaseDateVerified: false,
+            coverages: prev.coverages.map((c) => ({ ...c, isEstimate: true })),
+          }
+        : {}),
+    }));
     setVerified(false);
   }
   async function extract() {
@@ -197,10 +222,27 @@ export function ApplianceEditor({
         ...extractionFormDetails(prev, result),
         serialNumber: result.serialNumber || prev.serialNumber,
         purchaseDate: result.purchaseDate || prev.purchaseDate,
+        purchaseDateVerified:
+          result.purchaseDate && result.purchaseDate !== prev.purchaseDate
+            ? false
+            : prev.purchaseDateVerified,
         purchasePrice: result.purchasePrice ?? prev.purchasePrice,
         currency: result.currency,
         retailerName: result.retailerName || prev.retailerName,
-        coverages: result.coverages.length ? result.coverages : prev.coverages,
+        coverages: result.coverages.length
+          ? result.coverages.map((c: Draft["coverages"][number]) => ({
+              ...c,
+              isEstimate: true,
+              startBasis: c.startBasis || "UNKNOWN",
+              standardMonths: c.standardMonths || 0,
+            }))
+          : prev.coverages.map((c) => ({
+              ...c,
+              isEstimate:
+                result.purchaseDate && result.purchaseDate !== prev.purchaseDate
+                  ? true
+                  : c.isEstimate,
+            })),
         extractionConfidence: result.confidence,
         rawExtractedJson: result,
       }));
@@ -349,6 +391,13 @@ export function ApplianceEditor({
             </pre>
           </details>
         )}
+        <EvidenceView
+          raw={draft.rawExtractedJson}
+          fallbackSources={[
+            draft.invoiceImageUrl,
+            draft.serialStickerImageUrl,
+          ].filter((url): url is string => Boolean(url))}
+        />
         <div className="step-heading">
           <span>2</span>
           <h3>Make sure it’s right</h3>
@@ -372,7 +421,28 @@ export function ApplianceEditor({
           {input("Model number", "modelNumber")}
           {input("Serial number — check each digit", "serialNumber")}
           {input("Room", "roomLocation", "text", true)}
-          {input("Purchase date", "purchaseDate", "date", true)}
+          {input("Purchase date", "purchaseDate", "date")}
+          <label className="check-label">
+            <input
+              type="checkbox"
+              checked={draft.purchaseDateVerified}
+              disabled={!draft.purchaseDate}
+              onChange={(e) => field("purchaseDateVerified", e.target.checked)}
+            />
+            I checked this purchase date against my document.
+          </label>
+          {!draft.purchaseDate && (
+            <p className="small muted">
+              Purchase date unknown. Leave it blank; coverage dates and
+              reminders will wait for verification.
+            </p>
+          )}
+          {!draft.serialNumber && (
+            <p className="small muted">
+              Serial number missing. Upload the manufacturer sticker and extract
+              again; invoice item codes are not serial numbers.
+            </p>
+          )}
           {input("Purchase price", "purchasePrice", "number", true)}
           <label className="field">
             Currency
@@ -396,7 +466,14 @@ export function ApplianceEditor({
           terms with brand support.
         </p>
         {draft.coverages.map((c, i) => (
-          <div className="coverage-input" key={i}>
+          <div className="form-grid notice" key={i}>
+            <p className="small">
+              <strong>
+                {c.isEstimate !== false
+                  ? "Estimate - terms not verified"
+                  : "Terms verified by you"}
+              </strong>
+            </p>
             <label className="field">
               Component
               <input
@@ -406,7 +483,13 @@ export function ApplianceEditor({
                   field(
                     "coverages",
                     draft.coverages.map((v, j) =>
-                      j === i ? { ...v, componentName: e.target.value } : v,
+                      j === i
+                        ? {
+                            ...v,
+                            componentName: e.target.value,
+                            isEstimate: true,
+                          }
+                        : v,
                     ),
                   )
                 }
@@ -425,7 +508,11 @@ export function ApplianceEditor({
                     "coverages",
                     draft.coverages.map((v, j) =>
                       j === i
-                        ? { ...v, durationMonths: Number(e.target.value) }
+                        ? {
+                            ...v,
+                            durationMonths: Number(e.target.value),
+                            isEstimate: true,
+                          }
                         : v,
                     ),
                   )
@@ -433,20 +520,100 @@ export function ApplianceEditor({
               />
             </label>
             <label className="field">
-              Starts on
-              <input
-                type="date"
-                required
-                value={c.startDate || draft.purchaseDate}
+              Coverage starts
+              <select
+                value={c.startBasis || "PURCHASE"}
                 onChange={(e) =>
                   field(
                     "coverages",
                     draft.coverages.map((v, j) =>
-                      j === i ? { ...v, startDate: e.target.value } : v,
+                      j === i
+                        ? {
+                            ...v,
+                            startBasis: e.target.value as
+                              | "PURCHASE"
+                              | "AFTER_STANDARD"
+                              | "CUSTOM"
+                              | "UNKNOWN",
+                            isEstimate: true,
+                          }
+                        : v,
+                    ),
+                  )
+                }
+              >
+                <option value="UNKNOWN">
+                  Not stated - select a start rule
+                </option>
+                <option value="PURCHASE">At purchase</option>
+                <option value="AFTER_STANDARD">After standard coverage</option>
+                <option value="CUSTOM">On a specific date</option>
+              </select>
+            </label>
+            {c.startBasis === "AFTER_STANDARD" && (
+              <label className="field">
+                Standard coverage months
+                <input
+                  type="number"
+                  min="1"
+                  max="600"
+                  required
+                  value={c.standardMonths || ""}
+                  onChange={(e) =>
+                    field(
+                      "coverages",
+                      draft.coverages.map((v, j) =>
+                        j === i
+                          ? {
+                              ...v,
+                              standardMonths: Number(e.target.value),
+                              isEstimate: true,
+                            }
+                          : v,
+                      ),
+                    )
+                  }
+                />
+              </label>
+            )}
+            <label className="field">
+              Starts on
+              <input
+                type="date"
+                required={c.startBasis === "CUSTOM"}
+                readOnly={c.startBasis !== "CUSTOM"}
+                value={coverageDates(draft.purchaseDate, c).startDate}
+                onChange={(e) =>
+                  field(
+                    "coverages",
+                    draft.coverages.map((v, j) =>
+                      j === i
+                        ? { ...v, startDate: e.target.value, isEstimate: true }
+                        : v,
                     ),
                   )
                 }
               />
+            </label>
+            <label className="check-label">
+              <input
+                type="checkbox"
+                checked={c.isEstimate === false}
+                disabled={
+                  !draft.purchaseDateVerified ||
+                  !coverageDates(draft.purchaseDate, c).startDate ||
+                  (c.startBasis === "AFTER_STANDARD" && !c.standardMonths)
+                }
+                onChange={(e) =>
+                  field(
+                    "coverages",
+                    draft.coverages.map((v, j) =>
+                      j === i ? { ...v, isEstimate: !e.target.checked } : v,
+                    ),
+                  )
+                }
+              />
+              I verified this warranty duration and start rule.
             </label>
             <button
               type="button"
@@ -470,7 +637,13 @@ export function ApplianceEditor({
           onClick={() =>
             field("coverages", [
               ...draft.coverages,
-              { componentName: "", durationMonths: 12 },
+              {
+                componentName: "",
+                durationMonths: 12,
+                isEstimate: true,
+                startBasis: "UNKNOWN",
+                standardMonths: 0,
+              },
             ])
           }
         >
@@ -502,7 +675,8 @@ export function ApplianceEditor({
             checked={verified}
             onChange={(e) => setVerified(e.target.checked)}
           />
-          I have checked the serial number, purchase details and warranty terms.
+          I reviewed the available details; missing information remains
+          unverified.
         </label>
         {error && (
           <p className="error-message" role="alert">

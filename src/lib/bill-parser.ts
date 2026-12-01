@@ -80,21 +80,25 @@ export function parseBillText(text: string) {
       "Electronics Mart India",
     ].find((name) => text.toLowerCase().includes(name.toLowerCase())) ||
     "";
-  const category = /washing\s*machine|front[ -]load/i.test(text)
-    ? "WASHING_MACHINE"
-    : /water\s*purifier|\bRO\s*\+?\s*UV\b/i.test(text)
-      ? "WATER_PURIFIER"
-      : /air\s*conditioner|split\s*AC|inverter\s*AC/i.test(text)
-        ? "AC"
-        : /refrigerator|fridge/i.test(text)
-          ? "REFRIGERATOR"
-          : /television|bravia|\boled\b|smart\s*tv/i.test(text)
-            ? "TV"
-            : /dishwasher|kettle|microwave/i.test(text)
-              ? "KITCHEN"
-              : /laptop|macbook|computer|smartphone|iphone/i.test(text)
-                ? "ELECTRONICS"
-                : "OTHER";
+  const category = /\b(?:voltage\s+)?stabili[sz]er\b/i.test(text)
+    ? "STABILIZER"
+    : /\b(?:ceiling|pedestal|table|exhaust|bldc)\s+fan\b/i.test(text)
+      ? "FAN"
+      : /washing\s*machine|front[ -]load/i.test(text)
+        ? "WASHING_MACHINE"
+        : /water\s*purifier|\bRO\s*\+?\s*UV\b/i.test(text)
+          ? "WATER_PURIFIER"
+          : /air\s*conditioner|split\s*AC|inverter\s*AC/i.test(text)
+            ? "AC"
+            : /refrigerator|fridge/i.test(text)
+              ? "REFRIGERATOR"
+              : /television|bravia|\boled\b|smart\s*tv/i.test(text)
+                ? "TV"
+                : /dishwasher|kettle|microwave/i.test(text)
+                  ? "KITCHEN"
+                  : /laptop|macbook|computer|smartphone|iphone/i.test(text)
+                    ? "ELECTRONICS"
+                    : "OTHER";
   return {
     brand,
     category,

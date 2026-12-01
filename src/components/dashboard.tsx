@@ -47,14 +47,18 @@ export function Dashboard({
   const cs = items.flatMap((a) =>
     a.reviewStatus === "VERIFIED" ? a.coverages : [],
   );
-  const active = cs.filter((c) => c.status !== "EXPIRED").length,
+  const active = cs.filter(
+      (c) => c.status === "ACTIVE" || c.status === "EXPIRING_SOON",
+    ).length,
     expiring = cs.filter((c) => c.status === "EXPIRING_SOON").length,
     expired = cs.filter((c) => c.status === "EXPIRED").length;
   const totals = items
     .filter(
       (a) =>
         a.reviewStatus === "VERIFIED" &&
-        a.coverages.some((c) => c.status !== "EXPIRED"),
+        a.coverages.some(
+          (c) => c.status === "ACTIVE" || c.status === "EXPIRING_SOON",
+        ),
     )
     .reduce<Record<string, number>>(
       (r, a) => ((r[a.currency] = (r[a.currency] || 0) + a.purchasePrice), r),
@@ -223,8 +227,10 @@ export function Dashboard({
                 {
                   items.filter(
                     (a) =>
-                      a.coverages.some((c) => c.status !== "EXPIRED") &&
-                      a.reviewStatus === "VERIFIED",
+                      a.coverages.some(
+                        (c) =>
+                          c.status === "ACTIVE" || c.status === "EXPIRING_SOON",
+                      ) && a.reviewStatus === "VERIFIED",
                   ).length
                 }{" "}
                 protected appliances
@@ -324,6 +330,8 @@ export function Dashboard({
               <option value="ACTIVE">Active</option>
               <option value="EXPIRING_SOON">Expiring soon</option>
               <option value="EXPIRED">Expired</option>
+              <option value="UPCOMING">Starts later</option>
+              <option value="UNKNOWN">Unverified coverage</option>
               <option value="PENDING_REVIEW">Pending review</option>
             </select>
           </div>
@@ -343,7 +351,9 @@ export function Dashboard({
         <div className={`appliance-grid ${list ? "list-view" : ""}`}>
           {filtered.map((item) => {
             const nearest = [...item.coverages]
-              .filter((c) => c.status !== "EXPIRED")
+              .filter(
+                (c) => c.status === "ACTIVE" || c.status === "EXPIRING_SOON",
+              )
               .sort((a, b) => a.endDate.localeCompare(b.endDate))[0];
             const urgent = item.coverages.some(
               (c) => c.status === "EXPIRING_SOON",
@@ -374,13 +384,18 @@ export function Dashboard({
                       className={`badge ${item.reviewStatus === "PENDING_REVIEW" ? "amber" : urgent ? "amber" : nearest ? "mint" : "gray"}`}
                     >
                       <span className="tiny-dot" />
-                      {item.reviewStatus === "PENDING_REVIEW"
+                      {item.reviewStatus === "PENDING_REVIEW" ||
+                      item.coverages.some((c) => c.status === "UNKNOWN")
                         ? "Needs review"
                         : urgent
                           ? "Expiring soon"
                           : nearest
                             ? "Protected"
-                            : "Expired"}
+                            : item.coverages.some(
+                                  (c) => c.status === "UPCOMING",
+                                )
+                              ? "Starts later"
+                              : "Expired"}
                     </span>
                   </div>
                   <Link href={`/appliances/${item.id}`}>
@@ -399,7 +414,7 @@ export function Dashboard({
                     <span>
                       <ShieldCheck size={14} />
                       {nearest
-                        ? `${item.coverages.filter((c) => c.status !== "EXPIRED").length} active ${item.coverages.filter((c) => c.status !== "EXPIRED").length === 1 ? "coverage" : "coverages"}`
+                        ? `${item.coverages.filter((c) => c.status === "ACTIVE" || c.status === "EXPIRING_SOON").length} active ${item.coverages.filter((c) => c.status === "ACTIVE" || c.status === "EXPIRING_SOON").length === 1 ? "coverage" : "coverages"}`
                         : "Documents saved"}
                     </span>
                     <Link href={`/appliances/${item.id}#support`}>

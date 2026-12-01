@@ -21,7 +21,14 @@ import {
   Package,
 } from "lucide-react";
 import type { Appliance } from "@/lib/vault";
-import { daysRemaining, dateLabel, money } from "@/lib/warranty";
+import {
+  daysRemaining,
+  dateLabel,
+  money,
+  coverageBasisLabel,
+} from "@/lib/warranty";
+import { claimReadiness } from "@/lib/readiness";
+import { EvidenceView } from "./evidence";
 import { ApplianceEditor, UploadSlot } from "./editor";
 import { Modal, CopyButton, Upgrade, api, Spinner } from "./ui";
 export function Detail({ item, plan }: { item: Appliance; plan: string }) {
@@ -40,6 +47,7 @@ export function Detail({ item, plan }: { item: Appliance; plan: string }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [receipt, setReceipt] = useState<string>();
+  const readiness = claimReadiness(item);
   const snippet = `${item.brand} ${item.name}\nModel: ${item.modelNumber}\nSerial #: ${item.serialNumber}\nPurchased: ${item.purchaseDate}\nRetailer: ${item.retailerName}`;
   async function pdf() {
     if (plan !== "PRO") {
@@ -119,14 +127,51 @@ export function Detail({ item, plan }: { item: Appliance; plan: string }) {
         <div className="notice amber-notice">
           <strong>This forwarded appliance needs your review.</strong>
           <p>
-            Purchase date, price and coverage may be unverified defaults. Open
+            Purchase details and coverage may be incomplete or unverified. Open
             Edit details to confirm the original document.
           </p>
-          <button className="text-button" onClick={() => setEdit(true)}>
+          <button
+            className="text-button"
+            disabled={!ready}
+            onClick={() => setEdit(true)}
+          >
             Review & verify →
           </button>
         </div>
       )}
+      <section className="panel" aria-label="Claim readiness">
+        <h2>Claim readiness</h2>
+        <p>
+          {readiness.filter((c) => c.ready).length} of {readiness.length}{" "}
+          preparation checks complete. This does not guarantee claim approval.
+        </p>
+        <div className="form-grid">
+          {readiness.map((check) => (
+            <div className="notice" key={check.key}>
+              <strong>
+                {check.ready ? "Complete: " : "Missing: "}
+                {check.label}
+              </strong>
+              {!check.ready && (
+                <button
+                  className="text-button"
+                  disabled={!ready}
+                  onClick={() => setEdit(true)}
+                >
+                  {check.action}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        <EvidenceView
+          raw={item.rawExtractedJson}
+          fallbackSources={[
+            item.invoiceImageUrl,
+            item.serialStickerImageUrl,
+          ].filter((url): url is string => Boolean(url))}
+        />
+      </section>
       <div className="detail-grid">
         <div className="detail-main">
           <section className="panel appliance-summary">
@@ -159,6 +204,9 @@ export function Detail({ item, plan }: { item: Appliance; plan: string }) {
                 <div>
                   <small>Purchased on</small>
                   <strong>{dateLabel(item.purchaseDate)}</strong>
+                  {!item.purchaseDateVerified && (
+                    <span className="badge amber">Not verified</span>
+                  )}
                 </div>
                 <div>
                   <small>Purchase price</small>
@@ -197,21 +245,31 @@ export function Detail({ item, plan }: { item: Appliance; plan: string }) {
                       <span
                         className={`badge ${c.status === "EXPIRED" ? "gray" : c.status === "EXPIRING_SOON" ? "amber" : "mint"}`}
                       >
-                        {days < 0 ? "Expired" : `${days} days remaining`}
+                        {c.status === "UNKNOWN"
+                          ? "Unverified estimate"
+                          : c.status === "UPCOMING"
+                            ? `Starts in ${daysRemaining(c.startDate)} days`
+                            : days < 0
+                              ? "Expired"
+                              : `${days} days remaining`}
                       </span>
                     </div>
                     <div className="coverage-track">
                       <span
                         style={{
-                          width: `${Math.max(0, Math.min(100, (days / total) * 100))}%`,
+                          width: `${c.status === "UNKNOWN" || c.status === "UPCOMING" || !Number.isFinite(days / total) ? 0 : Math.max(0, Math.min(100, (days / total) * 100))}%`,
                         }}
                         className={c.status.toLowerCase()}
                       />
                     </div>
                     <div className="coverage-dates">
-                      <span>{dateLabel(c.startDate)}</span>
                       <span>
-                        {c.durationMonths} months · Ends {dateLabel(c.endDate)}
+                        {coverageBasisLabel(c)} · {dateLabel(c.startDate)}
+                      </span>
+                      <span>
+                        {c.durationMonths} months ·{" "}
+                        {c.isEstimate ? "Estimated end" : "Ends"}{" "}
+                        {dateLabel(c.endDate)}
                       </span>
                     </div>
                   </div>

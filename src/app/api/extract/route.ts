@@ -16,9 +16,10 @@ export async function POST(request: Request) {
       })
       .parse(await request.json());
     validateAssets(ctx.household.id, urls);
-    return Response.json(
-      await extract(await Promise.all(urls.map(readAsset)), text),
-    );
+    return Response.json({
+      ...(await extract(await Promise.all(urls.map(readAsset)), text)),
+      sourceUrls: urls,
+    });
   } catch (e) {
     return apiError(e);
   }

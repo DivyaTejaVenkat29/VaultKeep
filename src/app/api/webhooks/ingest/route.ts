@@ -89,8 +89,7 @@ export async function POST(request: Request) {
       modelNumber: extracted.modelNumber,
       serialNumber: extracted.serialNumber,
       roomLocation: "Unassigned",
-      purchaseDate:
-        extracted.purchaseDate || new Date().toISOString().slice(0, 10),
+      purchaseDate: extracted.purchaseDate || "",
       purchasePrice: extracted.purchasePrice || 0,
       currency: extracted.currency,
       retailerName: extracted.retailerName,
@@ -108,7 +107,7 @@ export async function POST(request: Request) {
       extractionConfidence: extracted.confidence,
       rawExtractedJson: extracted,
       notes:
-        "Pending review. Any unknown purchase date defaults to ingestion date; unknown price defaults to zero. Verify all fields and coverage before relying on reminders.",
+        "Pending review. Unknown purchase dates remain blank; unknown price defaults to zero. Verify all fields and coverage before relying on reminders.",
     });
     const id = db.transaction((tx) => {
       const id = saveAppliance(

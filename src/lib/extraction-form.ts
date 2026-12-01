@@ -2,6 +2,8 @@ import { brandSupport } from "./brands";
 
 const categoryNames: Record<string, string> = {
   AC: "Air Conditioner",
+  FAN: "Fan",
+  STABILIZER: "Voltage Stabilizer",
   WASHING_MACHINE: "Washing Machine",
   WATER_PURIFIER: "Water Purifier",
   REFRIGERATOR: "Refrigerator",
@@ -38,9 +40,10 @@ export function extractionFormDetails(
     brand,
     category,
     modelNumber,
-    name: previous.name.trim()
-      ? previous.name
-      : suggestedApplianceName({ brand, category, modelNumber }),
+    name:
+      previous.name.trim() && previous.name !== suggestedApplianceName(previous)
+        ? previous.name
+        : suggestedApplianceName({ brand, category, modelNumber }),
     brandSupportPhone: previous.brandSupportPhone || support?.phone || "",
     brandSupportEmail: previous.brandSupportEmail || support?.email || "",
     brandSupportUrl: previous.brandSupportUrl || support?.url || "",

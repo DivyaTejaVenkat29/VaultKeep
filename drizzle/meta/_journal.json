@@ -8,6 +8,20 @@
       "when": 1795701286943,
       "tag": "0000_next_maestro",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795847357632,
+      "tag": "0001_parched_gravity",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795847561877,
+      "tag": "0002_preserve_legacy_starts",
+      "breakpoints": true
     }
   ]
 }

@@ -54,6 +54,9 @@ export const appliances = sqliteTable("appliances", {
   serialNumber: text("serial_number").notNull().default(""),
   roomLocation: text("room_location").notNull(),
   purchaseDate: text("purchase_date").notNull(),
+  purchaseDateVerified: integer("purchase_date_verified", { mode: "boolean" })
+    .notNull()
+    .default(false),
   purchasePrice: real("purchase_price").notNull().default(0),
   currency: text("currency").notNull().default("INR"),
   retailerName: text("retailer_name").notNull().default(""),
@@ -79,10 +82,19 @@ export const coverages = sqliteTable("warranty_coverages", {
     .references(() => appliances.id, { onDelete: "cascade" }),
   componentName: text("component_name").notNull(),
   durationMonths: integer("duration_months").notNull(),
+  isEstimate: integer("is_estimate", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  startBasis: text("start_basis", {
+    enum: ["PURCHASE", "AFTER_STANDARD", "CUSTOM", "UNKNOWN"],
+  })
+    .notNull()
+    .default("PURCHASE"),
+  standardMonths: integer("standard_months").notNull().default(0),
   startDate: text("start_date").notNull(),
   endDate: text("end_date").notNull(),
   status: text("status", {
-    enum: ["ACTIVE", "EXPIRING_SOON", "EXPIRED"],
+    enum: ["ACTIVE", "EXPIRING_SOON", "EXPIRED", "UNKNOWN", "UPCOMING"],
   }).notNull(),
   alert30DaySent: integer("alert_30_day_sent", { mode: "boolean" })
     .notNull()

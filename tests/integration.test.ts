@@ -19,7 +19,8 @@ import {
   validateAssets,
 } from "../src/lib/vault";
 import { applianceInput } from "../src/lib/validation";
-import { collectReminders } from "../src/lib/reminders";
+import { addMonths } from "../src/lib/warranty";
+import { collectReminders, notificationSupported } from "../src/lib/reminders";
 import { claimPacket } from "../src/lib/pdf";
 import { GET } from "../src/app/api/appliances/[id]/claim-packet/route";
 const state = vi.hoisted(() => ({
@@ -152,5 +153,54 @@ describe("Database, household boundaries and PDF endpoint", () => {
         .all(),
     ).toHaveLength(12);
     expect(() => saveAppliance(data, { ...ctx, plan: "PRO" })).not.toThrow();
+  });
+  it("withholds estimated coverage alerts and rechecks queued reminders after edits", () => {
+    const household = db.select().from(households).get()!;
+    const user = db
+      .select()
+      .from(users)
+      .where(eq(users.id, household.ownerId))
+      .get()!;
+    const ctx = { user, household, plan: "PRO" };
+    const data = applianceInput.parse({
+      name: "Accuracy alert test",
+      brand: "LG",
+      category: "REFRIGERATOR",
+      roomLocation: "Kitchen",
+      purchaseDate: addMonths(new Date().toISOString().slice(0, 10), -12),
+      purchaseDateVerified: true,
+      purchasePrice: 26000,
+      coverages: [
+        { componentName: "Unit", durationMonths: 12, isEstimate: true },
+      ],
+    });
+    const id = saveAppliance(data, ctx);
+    collectReminders();
+    expect(getAppliance(id, household.id).coverages[0].status).toBe("UNKNOWN");
+    expect(
+      db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.applianceId, id))
+        .all(),
+    ).toHaveLength(0);
+    saveAppliance(
+      {
+        ...data,
+        coverages: data.coverages.map((c) => ({ ...c, isEstimate: false })),
+      },
+      ctx,
+      id,
+    );
+    collectReminders();
+    const notice = db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.applianceId, id))
+      .get()!;
+    expect(notice).toBeDefined();
+    expect(notificationSupported(notice, true)).toBe(true);
+    saveAppliance(data, ctx, id);
+    expect(notificationSupported(notice, true)).toBe(false);
   });
 });

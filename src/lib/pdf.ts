@@ -2,7 +2,8 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import sharp from "sharp";
 import { Appliance } from "./vault";
 import { readAsset } from "./storage";
-import { dateLabel } from "./warranty";
+import { claimReadiness } from "./readiness";
+import { dateLabel, coverageBasisLabel } from "./warranty";
 export async function claimPacket(item: Appliance) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`${item.name} - Warranty Claim Packet`);
@@ -115,13 +116,20 @@ export async function claimPacket(item: Appliance) {
       10,
       true,
     );
+  line("CLAIM PREPARATION CHECKLIST", 12, true);
+  for (const check of claimReadiness(item))
+    line(`${check.ready ? "Complete" : "Missing"}: ${check.label}`, 9);
+  line(
+    "Preparation checklist only; coverage and claim acceptance depend on brand terms.",
+    9,
+  );
   for (const [key, value] of Object.entries({
     Appliance: item.name,
     Room: item.roomLocation,
     Brand: item.brand,
     "Model number": item.modelNumber,
     "Serial number": item.serialNumber,
-    "Purchase date": dateLabel(item.purchaseDate),
+    "Purchase date": `${dateLabel(item.purchaseDate)}${item.purchaseDateVerified ? "" : " (not verified)"}`,
     Retailer: item.retailerName,
     "Purchase price": `${item.currency} ${item.purchasePrice.toFixed(2)}`,
   }))
@@ -136,10 +144,10 @@ export async function claimPacket(item: Appliance) {
   for (const c of item.coverages)
     tableRow(
       [
-        `${c.componentName}\nFrom ${dateLabel(c.startDate)}`,
-        `${c.durationMonths} months`,
+        `${c.componentName}\n${coverageBasisLabel(c)}\nFrom ${dateLabel(c.startDate)}`,
+        `${c.durationMonths}\nmonths`,
         dateLabel(c.endDate),
-        c.status.replaceAll("_", " "),
+        c.isEstimate ? "ESTIMATE\nNot verified" : c.status.replaceAll("_", " "),
       ],
       [191, 65, 115, 128],
     );
@@ -149,6 +157,10 @@ export async function claimPacket(item: Appliance) {
     9,
   );
   y -= 15;
+  if (y < 150) {
+    page = pdf.addPage([595, 842]);
+    y = 785;
+  }
   line("SERVICE HISTORY", 13, true);
   if (!item.services.length) line("No service visits recorded.");
   for (const s of item.services) {

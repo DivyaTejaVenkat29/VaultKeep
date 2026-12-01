@@ -121,10 +121,17 @@ test("capture, offline verification, save, edit and remove an appliance", async 
   await dialog
     .getByLabel("Appliance name", { exact: true })
     .fill("Browser test kettle");
+  await expect(dialog.getByLabel("Purchase date", { exact: true })).toHaveValue(
+    "",
+  );
   await dialog.getByLabel("Brand", { exact: true }).fill("Bosch");
   await dialog.getByLabel(/Serial number/).fill("QA-KETTLE-001");
   await dialog.getByLabel("Purchase price", { exact: true }).fill("2499");
-  await dialog.getByRole("checkbox").check();
+  await dialog
+    .getByLabel(
+      "I reviewed the available details; missing information remains unverified.",
+    )
+    .check();
   await dialog.getByRole("button", { name: "Save to my vault" }).click();
   await expect(
     page.getByRole("heading", { name: "Browser test kettle", exact: true }),
@@ -134,7 +141,12 @@ test("capture, offline verification, save, edit and remove an appliance", async 
     .getByRole("dialog")
     .getByLabel("Room", { exact: true })
     .fill("Bedroom");
-  await page.getByRole("dialog").getByRole("checkbox").check();
+  await page
+    .getByRole("dialog")
+    .getByLabel(
+      "I reviewed the available details; missing information remains unverified.",
+    )
+    .check();
   await page.getByRole("button", { name: "Save verified details" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
@@ -212,4 +224,205 @@ test("uploaded bill populates purchase fields through local OCR", async ({
   ).toHaveValue("My laundry appliance");
   await dialog.getByText("Text read from bill", { exact: true }).click();
   await expect(dialog.locator("pre")).toContainText("LG123456");
+});
+
+test("review evidence, verify sequential coverage, and save claim preparation", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Explore the demo vault" }).click();
+  await expect(page.locator("[data-ready=true]")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Add appliance", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Purchase date", { exact: true })).toHaveValue(
+    "",
+  );
+  await expect(
+    dialog.getByText("Estimate - terms not verified", { exact: true }),
+  ).toBeVisible();
+  const canvas = createCanvas(1400, 450),
+    ctx = canvas.getContext("2d");
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, 1400, 450);
+  ctx.fillStyle = "black";
+  ctx.font = "32px Arial";
+  [
+    "LG refrigerator",
+    "Invoice Date: 04-11-2024",
+    "Extended warranty: 12 months after 24 months standard",
+    "Model: GL-S292SPZY",
+  ].forEach((line, i) => ctx.fillText(line, 40, 60 + i * 80));
+  await dialog
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "evidence-fixture.png",
+      mimeType: "image/png",
+      buffer: canvas.toBuffer("image/png"),
+    });
+  await page.route("**/api/extract", async (route) => {
+    const request = route.request().postDataJSON();
+    await route.fulfill({
+      json: {
+        mode: "vision",
+        brand: "LG",
+        category: "REFRIGERATOR",
+        modelNumber: "GL-S292SPZY",
+        serialNumber: request.urls.length > 1 ? "TEST-SERIAL-001" : "",
+        purchaseDate: "2024-11-04",
+        purchasePrice: 26000,
+        currency: "INR",
+        retailerName: "Test retailer",
+        coverages: [
+          {
+            componentName: "Extended warranty",
+            durationMonths: 12,
+            startBasis: "AFTER_STANDARD",
+            standardMonths: 24,
+          },
+        ],
+        confidence: 0.8,
+        warnings: ["Review the original document."],
+        sourceUrls: request.urls,
+        evidence: [
+          {
+            field: "purchaseDate",
+            quote: "Invoice Date: 04-11-2024",
+            documentIndex: 1,
+            page: null,
+          },
+          {
+            field: "coverages",
+            quote: "Extended warranty: 12 months after 24 months standard",
+            documentIndex: 1,
+            page: null,
+          },
+        ],
+      },
+    });
+  });
+  await expect(
+    dialog.getByRole("button", { name: "Extract details" }),
+  ).toBeEnabled();
+  await dialog.getByRole("button", { name: "Extract details" }).click();
+  await expect(
+    dialog.getByLabel("Appliance name", { exact: true }),
+  ).toHaveValue("LG Refrigerator - GL-S292SPZY");
+  await expect(dialog.getByLabel("Coverage starts")).toHaveValue(
+    "AFTER_STANDARD",
+  );
+  await expect(dialog.getByLabel("Starts on")).toHaveValue("2026-11-04");
+  await expect(
+    dialog.getByLabel("I verified this warranty duration and start rule."),
+  ).toBeDisabled();
+  await dialog.getByText("Extraction evidence", { exact: true }).click();
+  await expect(
+    dialog.getByText("Invoice Date: 04-11-2024", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: "Open source document 1" }).first(),
+  ).toHaveAttribute("href", /^\/api\/files\//);
+  await dialog
+    .getByLabel("I checked this purchase date against my document.")
+    .check();
+  await dialog
+    .getByLabel("I verified this warranty duration and start rule.")
+    .check();
+  await dialog
+    .getByLabel(
+      "I reviewed the available details; missing information remains unverified.",
+    )
+    .check();
+  await dialog.getByRole("button", { name: "Save to my vault" }).click();
+  await expect(
+    page.getByRole("heading", {
+      name: "LG Refrigerator - GL-S292SPZY",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const readiness = page.getByRole("region", { name: "Claim readiness" });
+  await expect(
+    readiness.getByText("Missing: Serial number recorded", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    readiness.getByText("Complete: Warranty terms verified", { exact: true }),
+  ).toBeVisible();
+  await readiness.getByRole("button", { name: "Upload sticker" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const review = page.getByRole("dialog");
+  const sticker = createCanvas(1000, 240),
+    stickerContext = sticker.getContext("2d");
+  stickerContext.fillStyle = "white";
+  stickerContext.fillRect(0, 0, 1000, 240);
+  stickerContext.fillStyle = "black";
+  stickerContext.font = "38px Arial";
+  stickerContext.fillText("Serial Number: TEST-SERIAL-001", 35, 100);
+  await review
+    .locator(".upload-slot")
+    .filter({ hasText: "Serial-number sticker" })
+    .locator("input[type=file]")
+    .first()
+    .setInputFiles({
+      name: "synthetic-sticker.png",
+      mimeType: "image/png",
+      buffer: sticker.toBuffer("image/png"),
+    });
+  await expect(
+    review.getByRole("button", { name: "Extract details" }),
+  ).toBeEnabled();
+  await expect(
+    review
+      .locator(".upload-slot")
+      .filter({ hasText: "Serial-number sticker" })
+      .getByText(/Document attached/),
+  ).toBeAttached();
+  await review.getByRole("button", { name: "Extract details" }).click();
+  await expect(review.getByLabel(/Serial number/)).toHaveValue(
+    "TEST-SERIAL-001",
+  );
+  await review
+    .getByLabel("I verified this warranty duration and start rule.")
+    .check();
+  await review
+    .getByLabel(
+      "I reviewed the available details; missing information remains unverified.",
+    )
+    .check();
+  await review.getByRole("button", { name: "Save verified details" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    readiness.getByText(/6 of 6 preparation checks complete/),
+  ).toBeVisible();
+  const itemUrl = page.url();
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Toggle Demo Pro Plan" }).click();
+  await expect(
+    page.getByRole("button", { name: "Switch demo to Free" }),
+  ).toBeVisible();
+  await page.goto(itemUrl);
+  const packet = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Claim packet", exact: true }).click();
+  expect((await packet).suggestedFilename()).toContain("claim-packet.pdf");
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Switch demo to Free" }).click();
+  await expect(
+    page.getByRole("button", { name: "Toggle Demo Pro Plan" }),
+  ).toBeVisible();
+  await page.goto(itemUrl);
+  await page.screenshot({
+    path: `data/accuracy-${test.info().project.name}.png`,
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Remove appliance", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove appliance" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: /Welcome home/ }),
+  ).toBeVisible();
 });

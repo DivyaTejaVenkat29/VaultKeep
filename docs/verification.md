@@ -43,3 +43,11 @@ The application now supports OpenAI cloud extraction and local OCR. The previous
 TypeScript, lint and all 24 remaining unit/integration tests passed.
 
 All eight desktop/mobile browser tests and the production build also passed.
+## Accuracy and claim-readiness verification (28 November 2026)
+
+The application preserves unknown purchase dates, labels unconfirmed warranties as estimates, supports purchase-relative and sequential coverage starts, and distinguishes fans, stabilizers and refrigerators. Existing records retain their dates but require explicit verification after migration. Estimated/unverified coverage cannot generate warranty-expiry reminders.
+
+Validation: 31 unit/integration tests passed across seven files; lint passed. Browser regression coverage includes evidence quotes, date/term verification, missing serial detection, sticker upload, six readiness checks and PDF download. The browser extraction fixture is deterministic, not a live accuracy measurement. Live OpenAI checks classified all three generated synthetic receipts correctly and returned source quotes and sequential coverage timing. Private household receipts were not batch-exported for this check.
+
+Sample claim packets were rendered and visually checked. Five-household completion times, correction rates and unassisted retrieval remain unmeasured; see household-pilot.md. Automated tests are not household research.
+`npm run build` passed on 28 November; TypeScript rechecked successfully on 1 December 2026. All ten browser scenarios passed across the full run and focused reruns after correcting upload-wait selectors (including hidden mobile attachment text). Desktop/mobile detail screenshots were inspected.

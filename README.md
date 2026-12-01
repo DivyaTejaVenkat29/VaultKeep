@@ -163,3 +163,13 @@ Repository: https://github.com/DivyaTejaVenkat29/VaultKeep
 Set `OPENAI_API_KEY` in `.env` or `.env.local` and restart `npm run dev`. `OPENAI_MODEL` defaults to `gpt-4o-mini`. `.env.local` takes precedence over `.env`. Keep keys server-side and never use a `NEXT_PUBLIC_` variable for them. Extraction sends the selected invoice and sticker to OpenAI when configured, otherwise it uses local OCR. Review the returned fields before saving.
 
 Extraction also suggests an appliance name from the recognized brand, category and model, and fills available support contacts from the built-in brand directory. Existing names and support overrides are preserved. Unknown room locations, serial digits and warranty terms still require manual verification.
+
+### Accuracy and claim preparation
+
+Unknown purchase dates remain blank in capture and inbound forwarding. Purchase dates require explicit verification. Default 12-month coverage is an estimate; each component's duration and start rule must be confirmed before it contributes to active protection totals or expiry alerts. Coverage can start at purchase, after a specified standard term, on a custom date, or remain unstated. Future-start coverage is marked Upcoming. Previously stored dates and terms are retained but migrated to unverified; previously different start dates remain custom dates. Review these against original documents before confirming them.
+
+OpenAI extraction returns source-document quotes, document indexes and page numbers when available. The evidence view links to authenticated original attachments. Quotes are AI transcriptions, not verified proof or pixel-level highlights. Historical records without evidence can be re-extracted. Fan and voltage-stabilizer categories prevent appliances from inheriting the category of equipment they support.
+
+The claim-readiness checklist identifies missing invoice, model, purchase-date verification, serial, sticker and verified warranty terms. Each missing item opens the editor; claim packets include the preparation checklist and estimate labels. Readiness is a preparation check, not a guarantee of coverage or acceptance.
+
+See [the five-household pilot worksheet](docs/household-pilot.md) for the demonstration sequence, measurement definitions and Codex development account. No real-household outcomes have been collected. Optional `npx tsx scripts/check-accuracy.ts` sends only generated synthetic receipts to OpenAI and consumes API quota; normal tests do not make paid calls.

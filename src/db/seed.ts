@@ -159,6 +159,7 @@ export async function seed() {
           serialNumber: s.serial,
           purchasePrice: s.price,
           purchaseDate: s.purchase,
+          purchaseDateVerified: true,
           currency: "INR",
           retailerName: s.id === "apple" ? "Apple Store" : "Croma · Hyderabad",
           invoiceImageUrl: `/samples/${s.id}-invoice.svg`,
@@ -184,6 +185,7 @@ export async function seed() {
             startDate: s.purchase,
             endDate: end,
             status: warrantyStatus(end),
+            isEstimate: false,
           })
           .run();
       }

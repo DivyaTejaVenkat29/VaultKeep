@@ -9,7 +9,7 @@ import {
   notifications,
   users,
 } from "@/db/schema";
-import { warrantyStatus, daysRemaining } from "./warranty";
+import { coverageStatus, daysRemaining } from "./warranty";
 import { sendMail } from "./mail";
 export function collectReminders(now = new Date()) {
   let created = 0;
@@ -47,7 +47,10 @@ export function collectReminders(now = new Date()) {
       .from(coverages)
       .innerJoin(appliances, eq(coverages.applianceId, appliances.id))
       .all()) {
-      const status = warrantyStatus(row.c.endDate, now);
+      const status =
+        row.c.isEstimate || !row.a.purchaseDateVerified
+          ? "UNKNOWN"
+          : coverageStatus(row.c.startDate, row.c.endDate, now);
       tx.update(coverages)
         .set({ status })
         .where(eq(coverages.id, row.c.id))
@@ -95,8 +98,9 @@ export async function dispatchReminders() {
     .from(notifications)
     .innerJoin(users, eq(notifications.userId, users.id))
     .where(eq(notifications.delivered, false))
-    .limit(100)
-    .all();
+    .all()
+    .filter(({ n }) => notificationSupported(n, true))
+    .slice(0, 100);
   for (const { n, u } of pending) {
     try {
       await sendMail(u.email, n.title, n.body);
@@ -128,4 +132,33 @@ export async function dispatchReminders() {
     }
   }
   return { delivered, failed };
+}
+
+export function notificationSupported(
+  n: { dedupeKey: string; applianceId: string | null; userId: string },
+  forDelivery = false,
+) {
+  if (!n.dedupeKey.startsWith("warranty:")) return true;
+  if (!n.applianceId) return false;
+  const item = db
+    .select()
+    .from(appliances)
+    .where(eq(appliances.id, n.applianceId))
+    .get();
+  if (!item?.purchaseDateVerified || item.reviewStatus !== "VERIFIED")
+    return false;
+  return db
+    .select()
+    .from(coverages)
+    .where(eq(coverages.applianceId, n.applianceId))
+    .all()
+    .some(
+      (c) =>
+        !c.isEstimate &&
+        Boolean(c.endDate) &&
+        n.dedupeKey ===
+          `warranty:${item.id}:${c.componentName}:${c.endDate}:${n.userId}` &&
+        (!forDelivery ||
+          coverageStatus(c.startDate, c.endDate) === "EXPIRING_SOON"),
+    );
 }
